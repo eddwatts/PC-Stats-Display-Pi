@@ -8,14 +8,14 @@ Keep the data protocol and runtime model platform-independent.
 |---|---|
 | UDP multicast parser, machine-ID directory, timeout | Reused as-is in preview 1 |
 | millis(), online/idle handling | Circle coarse timer, 10 ms granularity |
-| 12-hour history, graph bins, temperatures / C-F | Reused portable modules; only ring active in preview 1 |
-| Fixed 480 x 272 LVGL dashboard | Adapt to scalable layout in preview 2; preserve graph behavior |
-| Arduino WiFi / lwIP sockets | Circle Ethernet + CNetSubSystem/CSocket; WLAN driver and WPA supplicant later |
+| 12-hour history, graph bins, temperatures / C-F | Reused portable modules; preview 2 uses an independent ring per machine |
+| Fixed 480 x 272 LVGL dashboard | Scalable LVGL dashboard confirmed on Pi 3B in preview 2 |
+| Arduino WiFi / lwIP sockets | Circle Ethernet + CNetSubSystem/CSocket; preview 3 WLAN driver and WPA supplicant |
 | ESP32 touch controllers | Circle USB mouse / supported touchscreen via LVGL |
 | PSRAM heap | Pi RAM; no need for ESP32 PSRAM workaround |
-| ESP32 persistent flash / SD APIs | Circle FatFs; adapt writer behind platform storage interface |
+| ESP32 persistent flash / SD APIs | Preview 4: Circle FatFs, independent per-machine buffered CRC records |
 | ESP32 web server | Circle HTTP adapter, then reuse web JSON and assets |
-| NVS settings | Small versioned config on FAT partition |
+| NVS settings | Preview 3: two checksummed configuration slots on FAT partition |
 | ESP32 USB CDC/HID | Not required for the wireless Pi monitor; keep multicast as first transport |
 | ESP32 firmware flasher | Pi kernel image + boot SD; safe update flow to be designed separately |
 
@@ -31,7 +31,7 @@ library support, not yet validation of this application.
 
 | Board | Proposed Circle target | Networking plan |
 |---|---|---|
-| Pi 3 Model B (first test) | AArch32 RASPPI=3, kernel8-32.img | Built-in wired Ethernet, DHCP |
+| Pi 3 Model B (first test) | AArch32 RASPPI=3, kernel8-32.img | Built-in wired Ethernet + 2.4 GHz WLAN, DHCP |
 | Pi Zero 2 W | AArch32 RASPPI=3, kernel8-32.img | Integrated 2.4 GHz WLAN; separate validation |
 | Pi Zero W | AArch32 RASPPI=1, kernel.img | Integrated 2.4 GHz WLAN; separate lower-performance build |
 | Pi 2 | AArch32 RASPPI=2, kernel7.img | Ethernet |
@@ -44,39 +44,47 @@ adapter and a USB OTG adapter or hub for a mouse.
 
 ## Preview roadmap
 
-1. **Boot, wired HDMI diagnostics, multicast (this source preview).**
+1. **Boot, wired HDMI diagnostics, multicast (preview 1 boot confirmed).**
    Test timeouts, names, rates, cable alerts and stability on Pi 3B. Establish
    a reproducible cross build; do not provide an unverified binary.
-2. **Graphical local UI:** Circle LVGL addon (check its pinned LVGL API against
-   PC Stats Display's LVGL 9.6), USB mouse, official touchscreen where
-   supported, scalable 480p/720p/1080p layout, selectable PC list, graph
-   navigation, C/F setting. Use framebuffer resolution rather than hardcoding
+2. **Graphical local UI (preview 2 boot and mouse confirmed):** Circle LVGL addon (check its pinned LVGL API against
+   PC Stats Display's LVGL 9.6), USB mouse, scalable layout, selectable PC list, graph navigation and C/F
+   toggle implemented for the 1080p test. Lower resolutions and touchscreens
+   remain future hardware validation targets. Use framebuffer resolution rather than hardcoding
    480x272. Fit UI to a TV viewing distance; test mouse pointer. Persist last
    viewed machine by ID when settings storage is introduced.
-3. **WLAN and configuration:** Circle WLAN + WPA supplicant, scan/list networks
-   and masked password entry, pending versus associated states, DHCP
-   and reconnect, with Ethernet preferred if present (avoid same-LAN double
-   reception). Test Pi Zero 2 W then original Zero W. Pi WLAN needs its
-   supported firmware/configuration and may depend on board revision.
-4. **Recording:** FatFs SD-backed per-machine recordings, 12-hour in-memory
-   graph windows, configurable retention (30 days as current default), CSV
-   export, buffer writes for 60 seconds and emergency flush on 6-second
-   telemetry loss / faults, and robust restart handling. Use small bounded
-   write batches and give display/network tasks timely scheduler opportunities.
-   Use source UTC anchors and NTP on Pi as appropriate. No claim that a power
-   cut reliably permits an emergency flush.
-5. **Web access and release:** port the existing graph web model, password
-   settings, logs; keep the network dashboard responsive with bounded
-   requests; test overnight and on all supported board variants. Boot image
-   staging and checksums separate from ESP32 Web Flasher.
+3. **WLAN and configuration (preview 4.1 Wi-Fi and virtual keyboard confirmed):** Circle WLAN
+   + WPA supplicant, scan/list networks and masked password entry, association
+   and DHCP, reconnect, saved settings (mode, country, WLAN credential, C/F
+   and preferred machine ID). Auto prefers Ethernet at boot. Circle uses a
+   single networking subsystem, so mode changes require a restart and scanning
+   is disabled during active WLAN operation. First test on Pi 3B; Zero 2 W and
+   original Zero W remain separate build/hardware targets. WLAN depends on
+   board revision and firmware. No persistent telemetry recording yet.
+4. **Recording (preview 4 native build; SD hardware verification pending):**
+   FatFs per-machine daily recordings (CRC-protected 100-byte rows),
+   configurable retention, read-only Windows CSV exporter, 60-second
+   buffer and emergency flush on telemetry loss/fault changes.
+   Preserve receiver uptime, sender session/sequence and UTC source.
+   Circle's cooperative NTP daemon supplies a fallback clock and retention
+   reference. Only bounded writes/maintenance per loop; card latency can
+   still affect responsiveness. Live graph windows remain 12-hour RAM rings.
+   Vendor colours follow the original ESP32 palette plus Qualcomm gold.
+   Loading historical SD data back into the live graph remains future work.
+5. **Web access (preview 5 source):** password-protected read-only HTTP dashboard,
+   independent browser PC/graph selection, CRC-checked CSV and PSR downloads.
+   Separate cooperative network task; SD requests serviced after recorder writes.
+   Test overnight and on supported boards; native preview 5 compilation and
+   physical web/SD concurrency tests pending. Boot image staging and checksums
+   remain separate from ESP32 Web Flasher.
 
 LVGL makes the eventual screen portable, but the original UI uses hardcoded
 480x272 coordinates and millis(); it needs responsive layout and a platform
 clock. A 1920x1080 RGB565 framebuffer is about 4 MiB; a 1280x720 one about
 1.76 MiB, so begin with 720p on Zero-class boards and test redraw performance.
 At 1 Hz a 12-hour history ring is 43,201 entries * 24 bytes = 1,036,824 bytes;
-16 independent rings would be around 15.8 MiB. There is room to explore
-all-PC history on 512 MiB devices, but avoid allocating it before required.
+16 independent rings use about 15.8 MiB in preview 2. Allocation is from heap
+with shorter-history and no-history fallbacks; RAM is not written to the SD card.
 
 ## References
 

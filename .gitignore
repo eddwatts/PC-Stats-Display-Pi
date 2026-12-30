@@ -10,3 +10,18 @@ __pycache__/
 .build/
 build/
 circle/
+
+# Private on-device settings (may contain network credentials)
+pcstats0.cfg
+pcstats1.cfg
+wpa_supplicant.conf
+
+# Private recording settings and history
+pcstats-rec0.cfg
+pcstats-rec1.cfg
+pcstats-log/
+PCStats-Pi-CSV-*/
+
+# Private web password verifier and preferences
+pcstats-web0.cfg
+pcstats-web1.cfg
