@@ -3,7 +3,7 @@ param(
     [string]$MsysRoot = 'C:\msys64',
     [string]$ArmToolchainBin = '',
     [ValidateRange(1,64)][int]$Jobs = 4,
-    [ValidateSet('1080p','Auto')][string]$VideoMode = '1080p',
+    [ValidateSet('1080p','720p','Auto','480x272','480x320','800x480','1024x600','1024x768','1280x800','DSI')][string]$VideoMode = '1080p',
     [switch]$InstallDependencies,
     [switch]$Check,
     [switch]$Clean

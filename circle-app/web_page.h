@@ -10,7 +10,7 @@ static constexpr char WEB_PAGE[]=R"PCSTATS(<!doctype html>
 <section><h2 id="graphTitle">History</h2><div class="row" id="ranges"></div><canvas id="chart"></canvas><div id="graphInfo" class="muted"></div></section>
 <section><h2>SD recordings</h2><div id="recordStatus" class="muted"></div><p class="muted">Download completed records, including those from offline computers. Buffered samples are not included until written.</p>
 <div class="row"><button id="refreshLogs">Browse recordings</button><select id="machines" aria-label="Recorded computer"></select><button id="moreMachines" hidden>More computers</button></div><ul id="files"></ul><button id="moreFiles" hidden>More days</button><div id="logNotice" role="status" class="muted"></div></section>
-<footer>v0.1.0-preview.5 · Read-only · HTTP on trusted LAN only</footer>
+<footer>v0.1.0-preview.6 · Read-only · HTTP on trusted LAN only</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), labels=['CPU temperature','CPU load','GPU temperature','GPU load','RAM usage','VRAM usage','Cable 1 temperature','Cable 2 temperature'], spans=['10 min','30 min','1 hour','3 hours','6 hours','12 hours'];

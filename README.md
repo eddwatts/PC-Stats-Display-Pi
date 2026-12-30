@@ -1,6 +1,6 @@
 # PC Stats Display Pi
 
-**v0.1.0-preview.5 – Local web dashboard, authenticated SD downloads and permanent NTP fix**
+**v0.1.0-preview.6 – Touch input, four-point calibration and adaptive display layouts**
 
 A small, standalone PC statistics monitor for Raspberry Pi. This is a new
 hardware platform for the existing [PC Stats Display](https://github.com/eddwatts/PC-Stats-Display),
@@ -16,13 +16,14 @@ adds Wi-Fi and persistent configuration. Preview 4 adds persistent telemetry
 logging and restores the original hardware colours without requiring Linux
 or a browser.
 
-- 1920 x 1080 HDMI dashboard with CPU/GPU temperature and utilization,
+- Adaptive HDMI dashboard (1080p default) with CPU/GPU temperature and utilization,
   RAM/VRAM utilization, cable temperature/fault indicators, CPU/GPU identity,
   and live network RX/TX rates.
 - Circle's USB mouse adapter and cursor, including plug-and-play polling.
   Click a metric to open its history, use the range buttons, and click Back.
 - Computer list: first live PC selected automatically, eight PCs per page,
-  up to 16 distinct machine IDs. Click a different PC to switch the display.
+  up to 16 distinct machine IDs. Compact displays have a separate paginated computer screen.
+  Click or tap a different PC to switch the display.
   Its existing graph history is preserved. The ID suffix disambiguates names.
 - 10 min / 30 min / 1 h / 3 h / 6 h / 12 h line graphs without per-reading
   circles; temperature bins retain peaks, usage bins retain latest readings.
@@ -39,6 +40,83 @@ The existing Sensor Service multicast protocol stays unchanged:
 these packets are not authenticated. Ethernet/DHCP remains the default on a fresh card. The dashboard starts before
 network initialization so settings remain available even without a network. The socket receive batch is bounded, graph redraws
 occur only when viewing a graph, and the mouse is serviced between batches.
+
+## New in preview 6
+
+Preview 5 has been compiled and booted on the owner's Pi 3B; the web interface
+works. Preview 6 keeps that firmware's telemetry, web, recording and settings
+formats and adds independent touch input and responsive framebuffer layouts.
+
+### Touchscreen setup
+
+- HDMI/USB touch: connect HDMI for the image and the panel's USB data cable
+  to the Pi. Circle must recognize its touch controller as a compatible USB
+  HID touchscreen. Most generic drivers that require Linux or vendor
+  software are outside this preview.
+- The original official Raspberry Pi 7-inch, 800x480 DSI display has an
+  experimental dedicated build (see below). Raspberry Pi Touch Display 2
+  and vendor GPIO/SPI panels are **not** covered by this driver.
+- With a supported touchscreen detected at boot or after plugging it in,
+  the first run opens a four-point calibration wizard. Tap and release each
+  highlighted corner target. Raw coordinate ranges, inverted axes, and
+  swapped axes are supported. Tap **Touch** on the dashboard to recalibrate.
+- Calibration is specific to framebuffer dimensions and retained in two
+  CRC-checked `pcstats-touch0.cfg` / `pcstats-touch1.cfg` SD files. Changing
+  resolution prompts new calibration. If the SD cannot be written, the
+  current calibration remains in RAM until reboot.
+- The existing USB mouse and physical keyboard remain supported; touch uses
+  an independent LVGL pointer. If calibration fails, repeat the four taps
+  without dragging. A mouse can cancel; after 60 seconds without progress
+  the wizard closes, retaining the previous mapping if available.
+- On small displays, tap an SSID, country or password field to open a
+  full-screen keyboard. Tap **Done** to return. On the dashboard use **PCs**
+  to select a computer, and tap a reading to view its graph.
+
+### Display modes
+
+Build on the same Pi 3B target using any of these options:
+
+| Build option | Resolution / behavior |
+|---|---|
+| No option / `-VideoMode 1080p` | Existing fixed 1920x1080 HDMI at 60 Hz |
+| `-VideoMode 720p` | Fixed 1280x720 HDMI at 60 Hz |
+| `-VideoMode Auto` | Automatic framebuffer and HDMI/firmware detection |
+| `-VideoMode 480x272` | Request 480x272 framebuffer |
+| `-VideoMode 480x320` | Request 480x320 framebuffer |
+| `-VideoMode 800x480` | Request 800x480 framebuffer |
+| `-VideoMode 1024x600` | Request 1024x600 framebuffer |
+| `-VideoMode 1024x768` | Request 1024x768 framebuffer |
+| `-VideoMode 1280x800` | Request 1280x800 framebuffer |
+| `-VideoMode DSI` | Experimental original official 7-inch panel, 800x480, with legacy touch driver |
+
+For an HDMI touch panel, start with **Auto**. The nonstandard numerical
+presets request the logical framebuffer; they do not override the physical
+HDMI timing selected by the display firmware. Some vendor panels need
+their own timing entries in config.txt. Use their documentation, not a
+forced timing guessed from the dimensions. Switching modes requires a
+reboot and replacing the generated boot files, not formatting the card.
+
+The dashboard adapts to the actual detected framebuffer (minimum 320x272).
+Large landscape displays keep the wide gauge/sidebar layout. Smaller screens
+use a compact dashboard, separate computer selection, larger relative controls
+and a full-screen keyboard. Portrait framebuffers use two columns; at the
+smallest resolutions gauges become numeric cards to keep the readings legible.
+On small screens some detailed diagnostics are omitted from the dashboard;
+the web interface still contains full telemetry. Display rotation itself
+depends on the physical panel/firmware; this preview does not rotate HDMI
+output at runtime.
+
+The application has its own input adapter for touch. The build generator
+derives a disposable mouse-only CLVGL wrapper from the pinned GPL Circle
+source, preserving the existing mouse/display callbacks and replacing only
+its exclusive touch registration/polling. Upstream source in the dependency
+checkout is never modified. Touch reports are queued from the driver and
+processed on the main task, not in the USB callback.
+
+Host tests cover the dashboard and all setup screens at 12 framebuffer sizes,
+calibration and rotated/inverted axes, save/restore, fast taps, hot-removal,
+reconnection and queue overflow. **Native preview 6 compilation and physical
+touch/DSI/HDMI-panel tests are still required.**
 
 ## New in preview 5
 
@@ -242,12 +320,12 @@ The default builder downloads **Circle Step51.1.1** into an ignored
 Circle release. It never downloads to, formats, or writes an SD card, never
 updates GitHub, and never marks an unsuccessful build as a new release.
 
-**Validation status:** preview 2 HDMI, mouse and wired multicast, and
-preview 4.1 Wi-Fi, virtual keyboard and colours are hardware-confirmed by the
-owner. Host regressions cover model/UI, credential settings, recording,
-retention, CSV and bounded web/SD request handling. Preview 5 has not been
-native-compiled against Circle or tested on a physical Pi in this environment.
-No preview 5 binary is supplied. Do not publish an incomplete build.
+**Validation status:** preview 2 HDMI, mouse and wired multicast, preview 4.1
+Wi-Fi, virtual keyboard and colours, and preview 5 native build and web
+interface are confirmed by the owner. Host regressions cover existing
+recording, CSV, web, configuration, and preview 6 input/layout logic. Native
+preview 6 compilation and physical multi-resolution/touch verification are
+pending. No preview 6 binary is supplied. Do not publish incomplete builds.
 
 ### One-time setup
 
@@ -303,6 +381,9 @@ Options:
 | `-Jobs 8` | Change make parallelism (default 4) |
 | `-Clean` | Rebuild Circle libraries as well as the application |
 | `-VideoMode Auto` | Use EDID/automatic framebuffer resolution if fixed 1080p is unsuitable |
+| `-VideoMode 720p` | Fixed 1280x720 HDMI |
+| `-VideoMode 800x480` (or other profile above) | Request smaller framebuffer |
+| `-VideoMode DSI` | Experimental original official DSI panel |
 | `-ArmToolchainBin 'C:\...\bin'` | Use an existing Arm Windows toolchain |
 | `-MsysRoot 'D:\msys64'` | Use a different MSYS2 installation |
 
@@ -337,7 +418,8 @@ build/pi3b-1080p/<build-id>/sdcard/
 
 Copy **all contents of sdcard/** (including the firmware directory) onto a
 FAT32 MicroSD card. For an existing Pi Stats card, replace the staged files
-and keep the private settings files and pcstats-log/ directory; do not format just to upgrade.
+and keep the private settings files (including the new touch calibration slots)
+and pcstats-log/ directory; do not format just to upgrade.
 The build folder also contains BUILD-INFO.json, SHA256SUMS.txt and build.log
 for the source version, dependency revisions, compiler, and file digests.
 These are not needed on the card. Use the latest successful build path printed

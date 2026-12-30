@@ -71,12 +71,18 @@ adapter and a USB OTG adapter or hub for a mouse.
    still affect responsiveness. Live graph windows remain 12-hour RAM rings.
    Vendor colours follow the original ESP32 palette plus Qualcomm gold.
    Loading historical SD data back into the live graph remains future work.
-5. **Web access (preview 5 source):** password-protected read-only HTTP dashboard,
+5. **Web access (preview 5 native build and web dashboard confirmed):** password-protected read-only HTTP dashboard,
    independent browser PC/graph selection, CRC-checked CSV and PSR downloads.
    Separate cooperative network task; SD requests serviced after recorder writes.
-   Test overnight and on supported boards; native preview 5 compilation and
-   physical web/SD concurrency tests pending. Boot image staging and checksums
+   Test overnight and on supported boards; physical web/SD concurrency
+   tests pending. Boot image staging and checksums
    remain separate from ESP32 Web Flasher.
+6. **Touch and adaptive layout (preview 6 source):** preserve Circle's mouse
+   and display glue, independent IRQ-safe USB touch adapter, optional original
+   Pi 3B official DSI driver, four-point calibration stored on SD, compact
+   menus/keyboard and landscape/portrait layouts. Native build and physical
+   panel tests still pending. Pi Zero 2 W and other Pi targets remain future
+   builds, not validated by these host layout tests.
 
 LVGL makes the eventual screen portable, but the original UI uses hardcoded
 480x272 coordinates and millis(); it needs responsive layout and a platform

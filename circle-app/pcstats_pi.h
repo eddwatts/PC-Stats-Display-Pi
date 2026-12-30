@@ -30,6 +30,10 @@
 #include "recording_ui.h"
 #include "web_store.h"
 #include "web_server.h"
+#include "touch_input.h"
+#ifdef PCSTATS_DSI
+#include <circle/input/rpitouchscreen.h>
+#endif
 
 // Pinned hostap src/crypto/sha1.h; link the same implementation used by WPA.
 extern "C" int pbkdf2_sha1(const char*,const uint8_t*,size_t,int,uint8_t*,size_t);
@@ -89,6 +93,11 @@ public:
 [[noreturn]] inline void run(CScreenDevice& screen,CTimer& timer,CScheduler& scheduler,
                              CUSBHCIDevice& usb,CLogger& logger,CSerialDevice& serial,CEMMCDevice& emmc) {
     logger.SetNewTarget(&serial);
+    if(screen.GetWidth()<320||screen.GetHeight()<272){
+        const char message[]="\nPC Stats Display Pi: select a framebuffer of at least 320x272.\n";
+        screen.Write(message,sizeof(message)-1);
+        for(;;)scheduler.MsSleep(1000);
+    }
     static CLVGL gui(&screen);
     if(!gui.Initialize()) {
         const char error[]="\nPC Stats Display Pi: LVGL initialization failed.\n";
@@ -131,13 +140,22 @@ public:
     recordingStore.load(recordingSettings);
     RecordingUI recordingUI(recordingSettings,model,mounted,screen.GetWidth(),screen.GetHeight());
     dashboard.setRecordingCallback(RecordingUI::openCallback,&recordingUI);
+#ifdef PCSTATS_DSI
+    // Pi 3B original 800x480 firmware-backed DSI panel only. USB touch is
+    // discovered independently. Failure must never prevent HDMI/mouse boot.
+    static CRPiTouchScreen officialTouch;
+    if(!CDeviceNameService::Get()->GetDevice("touch1",FALSE))officialTouch.Initialize();
+#endif
+    static TouchInput touch(screen,mounted);
+    dashboard.setTouchCallback(TouchInput::openCallback,&touch);
+    touch.poll(true,millis(timer));
     // Wait briefly for Pi 3B USB Ethernet link negotiation, not DHCP. Auto
     // chooses a SINGLE network device at boot; Circle's net stack is a singleton.
     if(settings.mode==NetMode::Auto&&hasWifi(settings)&&!ethernetLink()) {
         const uint32_t start=millis(timer);
         while(!ethernetLink()&&uint32_t(millis(timer)-start)<2000) {
             dashboard.update(millis(timer),"Checking Ethernet link","--",0,capacity);
-            gui.Update(usb.UpdatePlugAndPlay()); scheduler.MsSleep(50);
+            const bool plug=usb.UpdatePlugAndPlay();touch.poll(plug,millis(timer));gui.Update(plug);scheduler.MsSleep(50);
         }
     }
     bool wifi=chooseWifi(settings,ethernetLink());
@@ -319,7 +337,8 @@ public:
             recordingUI.update(recorder.queued(),recorder.saved(),recorder.dropped(),recorder.errors()+recordingSd.pruneErrors(),recordingSd.removed(),validEpoch(clock));
         }
         const bool plugAndPlay=usb.UpdatePlugAndPlay();
-        keyboardInput.poll(plugAndPlay,setup.opened(),millis(timer));
+        touch.poll(plugAndPlay,millis(timer));
+        keyboardInput.poll(plugAndPlay,setup.opened()&&!touch.opened(),millis(timer));
         setup.setKeyboardPresent(keyboardInput.connected());
         // Drain before processing pointer clicks that could change the active
         // field, so queued password characters do not land in another field.
@@ -327,7 +346,7 @@ public:
         for(unsigned i=0;i<128&&keyboardInput.pop(key);++i)setup.typeKey(key);
         key=0;
         gui.Update(plugAndPlay);
-        keyboardInput.poll(false,setup.opened(),millis(timer));
+        keyboardInput.poll(false,setup.opened()&&!touch.opened(),millis(timer));
         // One bounded SD write or maintenance step, then yield and service UI.
         if(mounted&&!recorder.step(recordingSd,millis(timer))) {
             if(webStorage.step()){} // bounded read, only after pending recorder writes

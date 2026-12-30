@@ -21,7 +21,11 @@ The build manifest records the dependency revisions and LVGL config SHA-256.
 - Pinned WPA supplicant hostap gitlink: 966cab4a3bc958e7ff304a46d91a6172a1bfecaf.
 - Pi 3B WLAN firmware recipe revision: c9d3ae6584ab79d19a4f94ccf701e888f9f87a53.
 - WLAN resources staged in firmware/: brcmfmac43430-sdio.bin, .txt, .clm_blob.
-- Target: Pi 3 Model B, Ethernet/WLAN, 1080p HDMI by default.
+- Target: Pi 3 Model B, Ethernet/WLAN, 1080p HDMI by default. Preview 6 also
+  stages Auto, 720p and smaller framebuffer profiles, plus experimental DSI.
+- USB touchscreen first detected: four-point calibration; choose Touch to redo.
+  Use Auto for HDMI/USB touch panels, or DSI only for the original official
+  7-inch panel. Physical touch and non-default HDMI timings are unverified.
 - Required boot files: bootcode.bin, start.elf, fixup.dat, plus Broadcom licence.
 - Files are fetched using TLS from the pinned GitHub firmware revision. Cache
   hashes and output SHA-256 sums detect subsequent local changes; they are not
@@ -47,11 +51,16 @@ The build manifest records the dependency revisions and LVGL config SHA-256.
 - LVGL compile fails: check the first compiler error in .build/logs. Verify
   the pinned submodule downloaded; do not manually replace it with LVGL master.
   If necessary retry with -Clean. The preview 1 SD image remains a rollback.
+- Touch does not respond: check the USB data cable and Circle touchscreen
+  compatibility. Native USB HID or the original DSI driver is needed. Try a
+  mouse, tap Touch to recalibrate, or use Auto. If using a vendor HDMI panel,
+  consult its documented timing requirements.
 - Mouse does not respond: try a simple cabled USB mouse connected before power;
   report whether the cursor is absent or stationary, and try reconnecting.
 - No network: verify selected mode, network link/association, DHCP server and
   router lease. The dashboard should still be usable. Keep multicast permitted.
-- Wi-Fi keyboard: preview 4.1 has an always-visible mouse/touch keyboard and
+- Wi-Fi keyboard: large layouts use the always-visible keyboard; compact
+  layouts open a full-screen keyboard when the field is tapped. The app
   connects Circle cooked USB keyboard events to the active text field.
   Check the connected indicator and `keymap=UK` in cmdline.txt; try a basic
   USB keyboard or the on-screen keys.
@@ -60,7 +69,8 @@ The build manifest records the dependency revisions and LVGL config SHA-256.
   starting the Wi-Fi supplicant.
 - Never include private pcstats0.cfg, pcstats1.cfg, wpa_supplicant.conf,
   pcstats-rec0.cfg, pcstats-rec1.cfg, pcstats-web0.cfg, pcstats-web1.cfg or pcstats-log/ in shared build output
-  or Git commits. Preserve them when replacing boot files.
+  or Git commits. Preserve them when replacing boot files. Also keep
+  pcstats-touch0.cfg and pcstats-touch1.cfg to retain calibration.
 - Recording errors: check card free space and reliable power. Use Logging to
   check pending/dropped/error counts. Copy the card only with power off.
 - If NTP is blocked, sender UTC still works; retention is paused until a valid

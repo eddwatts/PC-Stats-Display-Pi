@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from pi_lvgl_fixture import wrapper
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import build_pi as b
@@ -48,6 +49,7 @@ TShutdownMode CKernel::Run (void)
     (d / "Makefile").write_text("OBJS=main.o kernel.o echoserver.o\nLIBS = circle.a")
     (d / "echoserver.h").write_text("// test fixture")
     (d / "echoserver.cpp").write_text("// test fixture")
+    wrapper(root)
     return d
 
 
@@ -82,6 +84,14 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("hdmi_mode", auto)
         self.assertNotIn("framebuffer_width", auto)
         self.assertNotIn("width=", auto_cmd)
+        for profile,(w,h) in b.FRAMEBUFFERS.items():
+            cfg,cmd=b.pi_config(profile)
+            self.assertIn(f"framebuffer_width={w}\nframebuffer_height={h}",cfg)
+            self.assertIn(f"width={w} height={h}",cmd)
+            if profile not in ("1080p","720p"):
+                self.assertNotIn("hdmi_force_hotplug",cfg)
+        self.assertIn("hdmi_mode=4",b.pi_config("720p")[0])
+        self.assertIn("display_default_lcd=1",b.pi_config("DSI")[0])
         with self.assertRaises(ValueError): b.pi_config("bad")
 
     def test_staging_complete_and_checksummed(self):

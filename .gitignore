@@ -25,3 +25,7 @@ PCStats-Pi-CSV-*/
 # Private web password verifier and preferences
 pcstats-web0.cfg
 pcstats-web1.cfg
+
+# Local touch calibration slots
+pcstats-touch0.cfg
+pcstats-touch1.cfg

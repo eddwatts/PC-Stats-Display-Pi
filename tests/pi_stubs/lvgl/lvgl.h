@@ -87,3 +87,14 @@ inline void lv_textarea_set_password_show_time(lv_obj_t*,uint32_t){}
 inline void lv_textarea_set_text(lv_obj_t* o,const char* t){o->text=t;}
 inline const char* lv_textarea_get_text(lv_obj_t* o){return o->text.c_str();}
 inline void lv_keyboard_set_textarea(lv_obj_t*,lv_obj_t*){}
+
+enum {LV_INDEV_TYPE_POINTER=1,LV_INDEV_STATE_RELEASED=0,LV_INDEV_STATE_PRESSED=1};
+struct lv_point_t {int32_t x=0,y=0;};
+struct lv_indev_data_t {lv_point_t point;int state=0;bool continue_reading=false;};
+struct lv_indev_t {void(*read)(lv_indev_t*,lv_indev_data_t*)=nullptr;unsigned resets=0;};
+inline lv_indev_t testIndev;
+inline lv_indev_t* lv_indev_create(){return &testIndev;}
+inline void lv_indev_set_type(lv_indev_t*,int){}
+inline void lv_indev_set_read_cb(lv_indev_t* p,void(*cb)(lv_indev_t*,lv_indev_data_t*)){p->read=cb;}
+inline void lv_indev_reset(lv_indev_t* p,lv_obj_t*){++p->resets;}
+inline void lv_obj_move_foreground(lv_obj_t*){}
