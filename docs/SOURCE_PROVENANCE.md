@@ -1,0 +1,43 @@
+# Source provenance and distribution
+
+Portable headers and original regression tests were copied unchanged from the
+working PC Stats Display v0.6.4-preview.6 source. The two files in
+reference/esp32-ui are preserved for the future visual migration, not compiled.
+
+This starter does not package Circle or its Raspberry Pi firmware, nor does it
+redistribute a compiled kernel. The preparation tool uses an independently
+obtained Circle source checkout and preserves the sample's original notices.
+Circle itself is licensed GPL-3.0; consult its actual COPYING/README and
+dependency notices when preparing a public release. The original project
+owner should confirm a compatible license for the PC Stats Display-derived
+code before publishing linked Pi firmware, and provide the corresponding
+source required by applicable dependency licenses. No new license has been
+assigned to the owner's source in this preview.
+
+## SHA256 of copied files
+bd1635fe9b4a984b39c625f18aa97a04929c5b2ebcb93ab80c70e07878b028da  core/cable_gap.h
+15bdfffe7827497629a30c62d97cccaa1b93a63d88f5814dcfccabc48d0308be  core/display_state.h
+0d9bb54d5ef1400f218a3d43865bd66b06cda962ec8ceec74069a541eecb028e  core/extra_telemetry.h
+e2c8da7dbaa0349a8ad134c73a8444555da4a2c235bee25cb2453053ae851831  core/graph_bins.h
+9427eca9670e56f3a33124a589113057c8464d9ffbabf878c78c68c848f15ac4  core/history.h
+74a122f424d3414679be6c7787a851471b311cd7be5e73cd994593a7de631a7d  core/history_csv.h
+3c6073c1221bfb66db4b0f8070443b62f40728a79d080f6e8817df4fec405b3e  core/net_protocol.h
+42f3a2f4e055ebb84dc13d6e4012eb059cd1e384edcbcd4f9de6e433ada4cf81  core/persistent_log.h
+3a358c38910fdb8f78382872e8b2869400ee6244ff242f50511d6ee1fb03543f  core/telemetry_identity.h
+fad45b9724c5a72fd643b0d92cdd5b73270a7c580b9690cb07d906b868b3c5c0  core/telemetry_protocol.h
+1b7069ee75f28c2443c0f205272fabef25f244eac5b76a6cc149c100c8ae5d4d  core/temperature_units.h
+7f3a025300acb0985f92476fbff44d99464267ca9479a810fecae5ed22df5dc5  core/web_model.h
+de6070afbbafedd89b5755786ac9f0cd4c88bbb96e853dfcc35653d45d477c08  reference/esp32-ui/history_graph.h
+29558d94fef4df06306b2dfc3eb520a94bf58879609eaec259bcde9d1b5deadf  reference/esp32-ui/status_dashboard.h
+fa18dcf4cdd704491e54c76cb36f81c9688a6e7fb982fc7a1460e5d91e53159e  tests/test_cable_gap.cpp
+4c3682694ba08dc00a4c6ef1b67b43521a23b18533aec7c50277ddd150a4db23  tests/test_display_state.cpp
+39e0b6e3cca9397de77dee8bd994e1885f8c7b5ed91a625c9b5a148a7595841e  tests/test_extra_telemetry.cpp
+e104d7db63ce533c6624b6f99d8de948d8122be8539e1b26d4947f6facfbc3e2  tests/test_graph_bins.cpp
+a30953e068c424cfb5d2a73b24048340a65b16cdeff0bd8dc3436876b87195a6  tests/test_history.cpp
+3c27b67fef54fb35d7fcbb99ee6c4498ac8c9338b5184b28d05530bb5392feb2  tests/test_history_csv.cpp
+c8340cd0fe8c82dce171029b72113bbf07efab308911a622da46b016d7cb2bde  tests/test_identity.cpp
+1d24ca399d01ff6de53254a7221f986b07cbcf6b73f23038d5863a4f0e36d0c3  tests/test_net_protocol.cpp
+b2687a12c4aab59108640473275d0e5e81b7d8524abe596c0bbf672b6c655951  tests/test_persistent_log.cpp
+932d1ec48bdce00bf554dc5ead189d505604489c837fdfbc828ad7bc0bec16c9  tests/test_telemetry.cpp
+1ef701b63c606caf24095be68f22b83f261211a0e3a919530a810d9a1cf8e371  tests/test_temperature_units.cpp
+e53c194c24fb01eef0729e3b85aaecd4533b704dbab8109745e0e7a32ad8c392  tests/test_web_model.cpp

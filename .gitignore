@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.o
+*.a
+*.elf
+*.map
+*.lst
+*.img
+*.bin
+.build/
+build/
+circle/
