@@ -28,78 +28,129 @@ not yet recorded. First-boot auto selection is intentional; saved selections,
 mouse/touch selection, graphical dashboard, Wi-Fi and SD recording are later work.
 No writes are made to the boot card by the app.
 
-## Building
+## Building on Windows
 
-These instructions target the **32-bit optimized Pi 3 / Zero 2** Circle
-configuration, starting with Pi 3B Ethernet. On Windows use WSL Ubuntu (see
-[Circle's Windows notes](https://github.com/rsta2/circle/blob/master/doc/windows-build.txt)
-if using native Windows). Keep Circle and this repo beside each other.
+The first hardware target is Pi 3B, 32-bit Circle (optimized Cortex-A53),
+wired Ethernet/DHCP and 1920 x 1080 HDMI at 60 Hz. The firmware reports the
+actual framebuffer dimensions on the diagnostic screen.
 
-Native build is **not yet verified**. Circle upstream could not be downloaded
-in the development environment. The host tests pass, and the adapter is written
-against Circle's published networking and timing API. Report the first native
-compile/boot output before publishing binaries.
+The default builder downloads **Circle Step51.1.1** into an ignored
+`.build/` directory and uses the Pi boot firmware revision specified by that
+Circle release. It never downloads to, formats, or writes an SD card, never
+updates GitHub, and never marks an unsuccessful build as a new release.
 
-1. Extract this archive. In WSL, from the parent directory containing
-   `PC-Stats-Display-Pi`, install build tools and a suitable 32-bit ARM
-   cross-compiler. Circle 51.1 recommends Arm GNU Toolchain 15.2.Rel1; install that
-   release from Arm and add its `bin` to PATH. Ubuntu's package is an alternative
-   if its version is compatible with the Circle version used.
-   ```bash
-   sudo apt update
-   sudo apt install git build-essential python3 gcc-arm-none-eabi
-   arm-none-eabi-g++ --version
-   git clone https://github.com/rsta2/circle.git
-   cd circle
-   git rev-parse HEAD
-   ```
-   Record the Circle commit in your test notes. Prefer a stable 51.x release;
-   check its README and tags before choosing.
+**Validation status:** the host tests, source generator and build/staging
+failure paths have passed; the exact pinned upstream sample structure and
+boot configuration have been inspected. No native Windows ARM compile or Pi
+boot has been verified in the development environment. Run the following as
+our first native test.
 
-2. Create Circle's ignored local configuration. Do this in a clean, dedicated
-   Circle checkout (not one used for another Pi build). The target is intentionally
-   `RASPPI = 3`, not 2. Numbers in kernel file names refer to Pi
-   boot conventions, not AArch64.
-   ```bash
-   printf 'RASPPI = 3\nPREFIX = arm-none-eabi-\n' > Config.mk
-   ./makeall
-   ```
+### One-time setup
 
-3. Prepare and build the application from Circle's existing TCP sample. The
-   script copies the upstream sample **into a new directory**; it does not
-   edit the original sample. It replaces the echo server Run body, uses DHCP,
-   keeps upstream USB/network/HDMI initialization and linking, and copies the
-   portable application code. An unexpected sample layout stops preparation.
-   ```bash
-   python3 ../PC-Stats-Display-Pi/tools/prepare_circle_app.py --circle .
-   make -C sample/pcstats-display-pi
-   ls -l sample/pcstats-display-pi/kernel8-32.img
-   ```
-   If the generator reports a mismatch, please send that error and
-   `sample/20-tcpsimple/kernel.h` and `kernel.cpp`. Do not bypass the check.
-   If regenerating after an edit, first rename the generated
-   `sample/pcstats-display-pi` directory; leave the upstream TCP sample intact.
+Install [MSYS2](https://www.msys2.org/) on your Windows x64 PC (default
+`C:\msys64`), for example from PowerShell:
 
-4. Get the Raspberry Pi boot firmware from Circle's supported method.
-   ```bash
-   make -C boot
-   ```
-   For Pi 3B, manually copy these files onto a **spare, empty FAT32 SD card**.
-   Do not overwrite an existing Raspberry Pi OS card.
+```powershell
+winget install --id MSYS2.MSYS2 -e
+```
 
-   | Source | Name at root of SD |
-   |---|---|
-   | `boot/bootcode.bin` | `bootcode.bin` |
-   | `boot/start.elf` | `start.elf` |
-   | `boot/fixup.dat` | `fixup.dat` |
-   | `boot/config32.txt` | `config.txt` |
-   | `sample/pcstats-display-pi/kernel8-32.img` | `kernel8-32.img` |
+Open **MSYS2 UCRT64** from the Start menu and fully update its packages:
 
-   Open the copied config.txt, retain Circle's defaults, and ensure a single
-   active `arm_64bit=0` and `kernel=kernel8-32.img` in the applicable section
-   (remove/replace conflicting active kernel settings). Do not use any Pi 4 or
-   Pi 5 boot settings for Pi 3. Refer to Circle's boot README for the particular
-   release. Safely eject the card. Connect HDMI and Ethernet before powering on.
+```bash
+pacman -Syu
+```
+
+If asked to close the terminal, reopen MSYS2 UCRT64 and run `pacman -Syu`
+again until the update finishes. Close the MSYS2 terminal afterwards. Do not
+perform a database-only package refresh.
+
+In normal PowerShell, go to the repository and run:
+
+```powershell
+cd C:\pc-mini-ipmi\github\rel\PC-Stats-Display-Pi
+.\Build-Pi.ps1 -InstallDependencies -Check
+.\Build-Pi.ps1
+```
+
+The first command installs the necessary MSYS2 packages and checks the toolchain.
+If an existing Windows Arm GNU toolchain is on PATH, the script uses it; otherwise
+it installs the MSYS2 UCRT64 ARM bare-metal compiler and binutils/newlib.
+The recommended version for Circle 51.1.1 is Arm GNU Toolchain **15.2.Rel1**.
+If the rolling MSYS2 compiler has a compatibility problem, use the official
+[Arm Windows cross compiler](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
+for `arm-none-eabi` and specify its `bin` path:
+
+```powershell
+.\Build-Pi.ps1 -InstallDependencies -Check -ArmToolchainBin 'C:\path\to\ArmToolchain\bin'
+.\Build-Pi.ps1 -ArmToolchainBin 'C:\path\to\ArmToolchain\bin'
+```
+
+If MSYS2 is installed in another location, supply `-MsysRoot`. The builder
+does not require WSL, Visual Studio, PlatformIO or Arduino. Avoid spaces in the
+repository path if possible (some upstream Makefiles use relative paths).
+MSYS2 itself provides Python 3.10+; no pip dependencies are needed.
+
+Options:
+
+| Option | Effect |
+|---|---|
+| `-InstallDependencies` | Install or check missing build dependencies with pacman after a complete MSYS2 update |
+| `-Check` | Only validate the compiler and tools; no Circle clone or build |
+| `-Jobs 8` | Change make parallelism (default 4) |
+| `-Clean` | Rebuild Circle libraries as well as the application |
+| `-VideoMode Auto` | Use EDID/automatic framebuffer resolution if fixed 1080p is unsuitable |
+| `-ArmToolchainBin 'C:\...\bin'` | Use an existing Arm Windows toolchain |
+| `-MsysRoot 'D:\msys64'` | Use a different MSYS2 installation |
+
+After the first build, `.\Build-Pi.ps1` is sufficient for later changes.
+The generated application is rebuilt each time; unchanged Circle libraries and
+verified cached boot firmware are reused. Switching toolchains or build
+configuration triggers a library clean. The driver verifies the upstream tag
+and rejects modified tracked Circle sources. There is no automatic clone update.
+
+### Preparing the MicroSD card
+
+After **BUILD + STAGING COMPLETE**, the script prints the new folder:
+
+```text
+build/pi3b-1080p/<build-id>/sdcard/
+    bootcode.bin
+    start.elf
+    fixup.dat
+    LICENCE.broadcom
+    kernel8-32.img
+    config.txt
+    cmdline.txt
+```
+
+Copy **only the contents of sdcard/** onto a spare, empty FAT32 MicroSD card.
+The build folder also contains BUILD-INFO.json, SHA256SUMS.txt and build.log
+for the source version, dependency revisions, compiler, and file digests.
+These are not needed on the card. Use the latest successful build path printed
+by the script, not a previous output after a failed build.
+
+The fixed HDMI profile uses CEA group 1, mode 16 (1080p60), disables overscan,
+and sets `width=1920 height=1080` on Circle's kernel command line. If the HDMI
+sink cannot display this mode, build with `-VideoMode Auto` and use its separate
+SD folder. This is a Pi 3B-specific configuration, not a Pi 4/5 boot image.
+
+Connect HDMI and wired Ethernet before switching on the Pi. For the first test
+connect the Pi to the same multicast-enabled LAN as the Sensor Service and
+allow DHCP. The upstream TCP sample's initialization waits for networking.
+The first preview is a text console, not our graphical LVGL dashboard yet.
+
+### Linux / WSL alternative
+
+The same Python build driver works with normal Linux tools and an ARM GNU
+cross compiler on PATH (Python 3.10+). Run from the project directory:
+
+```bash
+sudo apt install git build-essential python3 curl gcc-arm-none-eabi
+python3 tools/build_pi.py --check
+python3 tools/build_pi.py --jobs 4
+```
+
+Use the Arm 15.2.Rel1 toolchain if the distribution compiler is incompatible.
 
 ## Testing
 
@@ -109,10 +160,10 @@ cd PC-Stats-Display-Pi
 ./tests/run_tests.sh
 ```
 This runs the copied portable ESP32 regression tests and new Pi-specific
-model/preparation tests. No ARM emulation or physical Pi use is implied.
+model/preparation/staging tests. The driver tests simulate compile success and failure and verify actual directory generation, checksums, and cache integrity; they do not compile Circle. No ARM emulation or physical Pi use is implied.
 
 On Pi 3B:
-- Verify boot text appears, and the display shows a DHCP IP address.
+- Verify boot text appears, the framebuffer reports 1920 x 1080, and the display shows a DHCP IP address.
 - Verify the Sensor Service friendly name and readings match the ESP32 display.
 - With two PCs running the service, both should appear in the directory.
 - Stop telemetry from the selected PC; it should become stale in about six
@@ -134,8 +185,10 @@ your service or system configuration.
 - `circle-app/`: bare-metal adapter for HDMI and UDP.
 - `reference/esp32-ui/`: original LVGL dashboard and history graph for the next porting stage; not compiled yet.
 - `tests/`: portable regression and scaffold tests.
-- `tools/`: safe Circle sample generator and synthetic telemetry publisher.
+- `Build-Pi.ps1`: native Windows build entry point.
+- `tools/`: Windows driver, safe Circle sample generator and synthetic telemetry publisher.
 - `docs/PORTING.md`: architecture and roadmap.
+- `docs/WINDOWS_BUILD.md`: native build details, troubleshooting and upstream references.
 - `docs/SOURCE_PROVENANCE.md`: source origin and licensing considerations.
 
 The Raspberry Pi build will use separate firmware from the ESP32 Web Flasher.

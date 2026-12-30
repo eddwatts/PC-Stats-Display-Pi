@@ -10,3 +10,4 @@ for source in test_*.cpp; do
   "$target"
 done
 PYTHONDONTWRITEBYTECODE=1 python3 test_prepare.py
+PYTHONDONTWRITEBYTECODE=1 python3 test_pi_build.py

@@ -39,6 +39,8 @@ inline void render(CScreenDevice& screen, const Model& model,
                  "Ethernet / HDMI bring-up - RAM history only\n"
                  "Listening: 239.255.77.77:47777\n");
     CString line;
+    line.Format("Framebuffer: %u x %u\n",screen.GetWidth(),screen.GetHeight());
+    print(screen,line);
     if (ownIp) {
         const u8* b=ownIp->Get();
         line.Format("IP: %u.%u.%u.%u\n",unsigned(b[0]),unsigned(b[1]),unsigned(b[2]),unsigned(b[3]));
